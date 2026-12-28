@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import model.Document;
 
 public final class DocumentLoader {
@@ -16,29 +17,46 @@ public final class DocumentLoader {
     }
 
     public static List<Document> load(Path filePath) throws IOException {
+        List<Document> documents = new ArrayList<>();
+        load(filePath, Integer.MAX_VALUE, documents::add);
+        return documents;
+    }
+
+    public static int load(Path filePath, int maxDocs, Consumer<Document> consumer) throws IOException {
         if (filePath == null) {
             throw new IllegalArgumentException("File path must not be null");
+        }
+        if (consumer == null) {
+            throw new IllegalArgumentException("Document consumer must not be null");
         }
         if (!Files.isRegularFile(filePath)) {
             throw new IOException("File not found: " + filePath);
         }
 
+        int effectiveLimit = (maxDocs <= 0) ? Integer.MAX_VALUE : maxDocs;
         String fileName = filePath.getFileName().toString().toLowerCase();
         if (fileName.endsWith(".jsonl") || fileName.endsWith(".ndjson")) {
-            return loadJsonl(filePath);
+            return loadJsonl(filePath, effectiveLimit, consumer);
         }
         if (fileName.endsWith(".csv")) {
-            return loadCsv(filePath);
+            return loadCsv(filePath, effectiveLimit, consumer);
         }
         throw new IllegalArgumentException("Unsupported dataset format: " + fileName);
     }
 
     public static List<Document> loadCsv(Path csvPath) throws IOException {
         List<Document> documents = new ArrayList<>();
+        loadCsv(csvPath, Integer.MAX_VALUE, documents::add);
+        return documents;
+    }
+
+    public static int loadCsv(Path csvPath, int maxDocs, Consumer<Document> consumer) throws IOException {
+        int effectiveLimit = (maxDocs <= 0) ? Integer.MAX_VALUE : maxDocs;
+        int loaded = 0;
         try (BufferedReader reader = Files.newBufferedReader(csvPath, StandardCharsets.UTF_8)) {
             String headerLine = reader.readLine();
             if (headerLine == null) {
-                return documents;
+                return 0;
             }
             if (!headerLine.isEmpty() && headerLine.charAt(0) == '\uFEFF') {
                 headerLine = headerLine.substring(1);
@@ -57,7 +75,7 @@ public final class DocumentLoader {
 
             int rowNumber = 1;
             String line;
-            while ((line = reader.readLine()) != null) {
+            while (loaded < effectiveLimit && (line = reader.readLine()) != null) {
                 rowNumber++;
                 if (line.isBlank()) {
                     continue;
@@ -69,18 +87,26 @@ public final class DocumentLoader {
                 String description = getField(fields, descCol);
                 String content = getField(fields, contentCol);
 
-                documents.add(new Document(id, title, description, content));
+                consumer.accept(new Document(id, title, description, content));
+                loaded++;
             }
         }
-        return documents;
+        return loaded;
     }
 
     public static List<Document> loadJsonl(Path jsonlPath) throws IOException {
         List<Document> documents = new ArrayList<>();
+        loadJsonl(jsonlPath, Integer.MAX_VALUE, documents::add);
+        return documents;
+    }
+
+    public static int loadJsonl(Path jsonlPath, int maxDocs, Consumer<Document> consumer) throws IOException {
+        int effectiveLimit = (maxDocs <= 0) ? Integer.MAX_VALUE : maxDocs;
+        int loaded = 0;
         try (BufferedReader reader = Files.newBufferedReader(jsonlPath, StandardCharsets.UTF_8)) {
             int lineNumber = 0;
             String line;
-            while ((line = reader.readLine()) != null) {
+            while (loaded < effectiveLimit && (line = reader.readLine()) != null) {
                 lineNumber++;
                 if (!line.isEmpty() && line.charAt(0) == '\uFEFF') {
                     line = line.substring(1);
@@ -96,10 +122,11 @@ public final class DocumentLoader {
                 String description = extractJsonString(trimmed, "description");
                 String content = extractJsonString(trimmed, "content");
 
-                documents.add(new Document(id, title, description, content));
+                consumer.accept(new Document(id, title, description, content));
+                loaded++;
             }
         }
-        return documents;
+        return loaded;
     }
 
     private static String getField(List<String> fields, int index) {

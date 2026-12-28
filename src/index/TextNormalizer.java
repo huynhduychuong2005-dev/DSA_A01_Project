@@ -2,52 +2,44 @@ package index;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public final class TextNormalizer {
+
+    @FunctionalInterface
+    public interface TokenConsumer {
+        void accept(String token);
+    }
+
     private TextNormalizer() {
     }
 
-    public static String normalize(String text) {
-        if (text == null || text.isBlank()) {
-            return "";
+    public static void forEachToken(String text, TokenConsumer consumer) {
+        if (text == null || text.isEmpty() || consumer == null) {
+            return;
         }
-        String lower = text.toLowerCase(Locale.ROOT);
-        StringBuilder sb = new StringBuilder(lower.length());
-        boolean lastWasSpace = true;
-
-        for (int i = 0; i < lower.length(); i++) {
-            char ch = lower.charAt(i);
+        int len = text.length();
+        StringBuilder current = new StringBuilder(16);
+        for (int i = 0; i < len; i++) {
+            char ch = text.charAt(i);
             if (Character.isLetterOrDigit(ch)) {
-                sb.append(ch);
-                lastWasSpace = false;
-            } else {
-                if (!lastWasSpace) {
-                    sb.append(' ');
-                    lastWasSpace = true;
-                }
+                current.append(Character.toLowerCase(ch));
+            } else if (current.length() > 0) {
+                consumer.accept(current.toString());
+                current.setLength(0);
             }
         }
-
-        int len = sb.length();
-        if (len > 0 && sb.charAt(len - 1) == ' ') {
-            sb.setLength(len - 1);
+        if (current.length() > 0) {
+            consumer.accept(current.toString());
         }
-        return sb.toString();
     }
 
     public static List<String> tokenize(String text) {
-        String normalized = normalize(text);
-        if (normalized.isEmpty()) {
+        if (text == null || text.isEmpty()) {
             return List.of();
         }
-        String[] parts = normalized.split(" ");
-        List<String> tokens = new ArrayList<>(parts.length);
-        for (String part : parts) {
-            if (!part.isEmpty()) {
-                tokens.add(part);
-            }
-        }
-        return tokens;
+        int estimated = Math.max(4, Math.min(256, text.length() / 6));
+        List<String> tokens = new ArrayList<>(estimated);
+        forEachToken(text, tokens::add);
+        return tokens.isEmpty() ? List.of() : tokens;
     }
 }
