@@ -1,0 +1,2 @@
+scale,doc_count,build_time_ms,update_time_ms,keystroke_p50_ms,keystroke_p95_ms,avg_posting_visits,measured_ram_bytes
+100000,100000,25083.3724,1.4012,9.6459,871.9133,16402.38,917540964
