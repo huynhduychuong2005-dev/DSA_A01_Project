@@ -11,3 +11,4 @@ data/benchmark_results/*
 !data/benchmark_results/.gitkeep
 !data/sample_small.csv
 !data/sample_small.jsonl
+!lib/*.jar
