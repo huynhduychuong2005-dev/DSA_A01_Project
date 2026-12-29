@@ -1,5 +1,6 @@
 package ui;
 
+import eval.DemoScenario;
 import index.InvertedIndex;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -14,7 +15,6 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.swing.BorderFactory;
@@ -89,7 +89,7 @@ public final class SearchFrame extends JFrame {
 
     private final JButton loadFileBtn = new JButton("Load Dataset (JSONL/CSV)...");
     private final JButton loadDefaultTrainBtn = new JButton("Load data/train.jsonl");
-    private final JButton resetDemoBtn = new JButton("Reset Demo Sample");
+    private final JButton resetDemoBtn = new JButton("Reset A01 Demo Sample");
     private final JButton clearQueryBtn = new JButton("Clear");
     private final JButton addBtn = new JButton("Add");
     private final JButton updateBtn = new JButton("Update");
@@ -615,42 +615,11 @@ public final class SearchFrame extends JFrame {
     private void loadDemoRecords() {
         index.clear();
         trie.clear();
-        List<Document> demoDocs = new ArrayList<>();
-        demoDocs.add(new Document(
-                "demo-1",
-                "Binary Search Algorithm",
-                "Divide and conquer search on sorted arrays",
-                "Binary search repeatedly divides the search interval in half in O(log n) time."
-        ));
-        demoDocs.add(new Document(
-                "demo-2",
-                "Binary Sea Simulation",
-                "Coastal wave modeling dataset",
-                "Binary sea sensor readings recorded across coastal body stations."
-        ));
-        demoDocs.add(new Document(
-                "demo-3",
-                "Inverted Index & Prefix Trie",
-                "Core structures for full-text search",
-                "Inverted index maps normalized tokens to postings while prefix trie powers live autocomplete."
-        ));
-        demoDocs.add(new Document(
-                "demo-4",
-                "Deep Sea Exploration",
-                "Oceanography notes",
-                "Autonomous underwater vehicles map deep sea terrain and temperature gradients."
-        ));
-        demoDocs.add(new Document(
-                "demo-5",
-                "Binary Tree Traversal",
-                "Data structures fundamentals",
-                "Inorder, preorder, and postorder traversal visit every node in a binary tree."
-        ));
-        for (Document doc : demoDocs) {
+        for (Document doc : DemoScenario.a01Documents()) {
             engine.upsertDocument(doc);
         }
         executeSearch();
-        statusLabel.setText(formatIndexStatus("Loaded demo sample"));
+        statusLabel.setText(formatIndexStatus("Loaded A01 demo sample"));
     }
 
     private int getSelectedLoadLimit() {

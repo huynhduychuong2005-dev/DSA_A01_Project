@@ -1,6 +1,7 @@
 package eval;
 
 import index.InvertedIndex;
+import java.util.List;
 import model.Document;
 import model.QueryStats;
 import model.SearchResult;
@@ -16,18 +17,26 @@ import search.SnippetHighlighter;
  */
 public final class DemoScenario {
 
+    /** The A01 live-demo corpus (D1-D3, 26 terms) shared with the GUI. */
+    public static List<Document> a01Documents() {
+        return List.of(
+                new Document("D1", "Algorithm Notes", "CS fundamentals",
+                        "Binary search on sorted arrays gives fast lookups."),
+                new Document("D2", "Binary Trees", "Tree structures",
+                        "Notes on balanced tree traversal."),
+                new Document("D3", "Library FAQ", "Search catalog overview",
+                        "How to browse the collection."));
+    }
+
     public static void main(String[] args) {
         PrefixTrie trie = new PrefixTrie();
         InvertedIndex index = new InvertedIndex();
         SearchEngine engine = new SearchEngine(index, trie,
                 new QueryEngine(index, trie, new RankingPolicy(), new SnippetHighlighter()));
 
-        engine.addDocument(new Document("D1", "Algorithm Notes", "CS fundamentals",
-                "Binary search on sorted arrays gives fast lookups."));
-        engine.addDocument(new Document("D2", "Binary Trees", "Tree structures",
-                "Notes on balanced tree traversal."));
-        engine.addDocument(new Document("D3", "Library FAQ", "Search catalog overview",
-                "How to browse the collection."));
+        for (Document doc : a01Documents()) {
+            engine.addDocument(doc);
+        }
 
         printIndexState(engine, "Index after load");
         run(engine, "binary sea", true);
